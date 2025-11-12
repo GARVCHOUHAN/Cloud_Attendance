@@ -1,0 +1,269 @@
+﻿<!DOCTYPE html>
+<html>
+<head>
+<meta charset="UTF-8">
+<title>Cloud-Enabled Attendance System (CAS) — IEEE A4 Paper</title>
+<style>
+/* ====== Page & Typography ====== */
+@page { size: A4; margin: 19mm 14mm 22mm 14mm; }
+body { font-family: "Times New Roman", serif; color: #111; }
+#meta { text-align: center; margin-top: 10px; }
+h1 { text-align: center; font-size: 20pt; margin: 2pt 0 8pt; }
+h2 { font-size: 12pt; margin: 12pt 0 6pt; }
+h3 { font-size: 11pt; margin: 10pt 0 4pt; }
+p, li { font-size: 10pt; line-height: 1.3; text-align: justify; }
+.small { font-size: 9pt; }
+
+/* ====== Two-column layout like IEEE ====== */
+.columns { column-count: 2; column-gap: 12mm; }
+.section { break-inside: avoid; }
+
+/* ====== Figure & Table styling ====== */
+figure { margin: 6pt 0 8pt; text-align: center; }
+figcaption { font-size: 9pt; font-style: italic; margin-top: 2pt; }
+pre.ascii { background: #f7f7f7; border: 1px solid #ddd; padding: 8px; font-size: 9pt; overflow-x: auto; }
+table { width: 100%; border-collapse: collapse; margin: 6pt 0 8pt; }
+th, td { border: 1px solid #444; padding: 5px; font-size: 9pt; vertical-align: top; }
+th { background: #f0f0f0; }
+
+/* ====== Title-block mimic (IEEE style guidance) ====== */
+.titleblk { text-align:center; }
+.authline { margin: 1pt 0; }
+
+/* ====== Keywords line ====== */
+.kw { font-size: 10pt; }
+
+/* Avoid column break right after headings */
+h2 + p, h2 + div, h2 + figure, h2 + table { break-inside: avoid; }
+</style>
+</head>
+<body>
+
+<!-- ====== Title & Authors (IEEE-like) ====== -->
+<h1>Cloud-Enabled Attendance System (CAS)</h1>
+<div id="meta" class="small">
+  <div class="titleblk">
+    <div class="authline"><b>Garv Singh Chouhan</b></div>
+    <div class="authline">Department of Information Technology (SGSITS)</div>
+    <div class="authline">Indore, India</div>
+    <div class="authline">Enrollment No.: 0801IT221056</div>
+    <div class="authline">Email: —</div>
+  </div>
+</div>
+
+<div class="columns">
+
+<!-- ====== Abstract ====== -->
+<div class="section">
+  <p><b>Abstract—</b>This paper presents a lightweight, serverless <i>Cloud-Enabled Attendance System (CAS)</i> built on Firebase Hosting and Cloud Firestore. CAS provides two core capabilities—student check-in and administrator reporting—implemented via a standards-aligned data model (<i>Students</i>, <i>Check-ins</i>) with real-time persistence and near-zero operational overhead. The system is designed for small to medium cohorts (labs, classes, departments) but remains readily extensible toward institute-wide deployments. We describe the architecture, ER model, data flow, security posture, and an AWS-equivalent mapping for academic comparison, followed by an evaluation of performance, cost, and maintainability.</p>
+  <p class="kw"><b>Keywords—</b>serverless, Firebase, Firestore, attendance, QR/ID check-in, cloud-native</p>
+</div>
+
+<!-- ====== I. Introduction ====== -->
+<div class="section">
+  <h2>I. Introduction</h2>
+  <p>Attendance tracking remains a ubiquitous requirement across education and training environments, yet legacy approaches—manual registers or monolithic desktop applications—impose substantial friction. Paper registers are slow to process, difficult to audit, and vulnerable to loss or tampering. Traditional client–server solutions reduce paperwork but shift the burden to server setup, patching, backup, and ongoing DevOps effort. Meanwhile, institutional expectations have evolved: administrators need same-day dashboards; instructors need accurate rosters; and students expect modern, mobile-friendly flows.</p>
+  <p>Recent advances in managed cloud platforms and serverless data services enable a different design point. By offloading hosting, networking, scaling, and persistence concerns to cloud providers, developers can compose robust systems using thin front-ends and direct SDKs. In this paper, we engineer <b>CAS</b>, a two-interface application: (1) a student-facing check-in flow (e.g., enter ID or scan QR), and (2) an admin dashboard for student registry and daily reports. The implementation is intentionally compact—static site on Firebase Hosting consuming Cloud Firestore through the Firebase Web SDK—yet supports immediate extensions such as role-based access, course/session modeling, QR pipelines, and exports.</p>
+  <p>We make three contributions: <i>(i)</i> a minimal, production-ready attendance data model suited to serverless stores; <i>(ii)</i> a reference architecture combining real-time reads/writes with single-page UX; and <i>(iii)</i> a clear migration path to advanced capabilities (Cloud Functions, QR endpoints, analytics). Empirically, CAS achieves low-latency reads/writes for daily workloads, is cost-efficient for pilots, and reduces maintenance overhead through fully managed services.</p>
+</div>
+
+<!-- ====== II. Related Work / Background ====== -->
+<div class="section">
+  <h2>II. Related Work and Background</h2>
+  <p>Prior systems range from spreadsheet-based logging to on-premise databases with custom GUIs. Cloud-hosted attendance tools increasingly leverage NoSQL backends, mobile scanning, and analytics. Serverless stacks (e.g., Firebase, AWS Amplify) reduce operational friction and shorten time-to-pilot. Compared with heavier frameworks, CAS emphasizes minimalism and direct client–database integration to lower complexity while preserving headroom via optional API layers.</p>
+</div>
+
+<!-- ====== III. Problem Definition and Goals ====== -->
+<div class="section">
+  <h2>III. Problem Definition and Goals</h2>
+  <p><b>Challenges:</b> (a) error-prone manual entry; (b) slow access to consolidated history; (c) overhead of server maintenance; (d) limited analytics/export. <b>Goal:</b> deliver a low-cost, serverless system with simple UI and real-time persistence that can scale with classroom size and expand to institute needs.</p>
+  <ul>
+    <li>G1: Serverless architecture (no custom servers required for the baseline).</li>
+    <li>G2: Real-time check-ins and daily reporting with low latency.</li>
+    <li>G3: Minimal setup (static hosting + SDK), easy to deploy and maintain.</li>
+    <li>G4: Extensible data model (courses, sessions, late/absent rules) and exports.</li>
+    <li>G5: Sensible security rules; production-ready hardening path.</li>
+  </ul>
+</div>
+
+<!-- ====== IV. System Architecture ====== -->
+<div class="section">
+  <h2>IV. System Architecture</h2>
+  <figure>
+    <pre class="ascii">
+[ Student / Admin Browser ]
+             |
+          (HTTPS)
+             |
+     [ Firebase Hosting ]
+             |
+     [ Firebase Web SDK ]
+             |
+       [ Cloud Firestore ]
+ (collections: students, checkins)
+    </pre>
+    <figcaption>Fig. 1. High-level architecture of CAS on Firebase.</figcaption>
+  </figure>
+  <p>Hosting serves a static front-end (index, check-in, dashboard). All CRUD operations are direct Firestore calls. For advanced validation, a single Cloud Function (Express under <code>/api</code>) can expose endpoints (e.g., register, check-in, daily report) while keeping the baseline client-only pattern intact.</p>
+</div>
+
+<!-- ====== V. AWS-Equivalent Mapping ====== -->
+<div class="section">
+  <h2>V. AWS-Equivalent Mapping</h2>
+  <figure>
+    <pre class="ascii">
+Firebase Hosting     ≈  Amazon S3  (+ CloudFront CDN)
+Cloud Firestore      ≈  Amazon DynamoDB
+Firebase Auth (opt.) ≈  Amazon Cognito
+Cloud Functions (opt.) ≈ AWS Lambda (+ API Gateway)
+    </pre>
+    <figcaption>Fig. 2. Academic mapping of Firebase components to AWS services.</figcaption>
+  </figure>
+</div>
+
+<!-- ====== VI. Entity–Relationship (ER) Model ====== -->
+<div class="section">
+  <h2>VI. Entity–Relationship (ER) Model</h2>
+  <figure>
+    <pre class="ascii">
++--------------------+           1           M           +---------------------+
+|      STUDENT       |---------------------------------->|       CHECKIN       |
++--------------------+                                   +---------------------+
+| studentId (PK)     |                                   | checkinId (PK)      |
+| name               |                                   | studentId (FK)      |
+| email              |                                   | date (YYYY-MM-DD)   |
+| createdAt          |                                   | timestamp (server)  |
++--------------------+                                   +---------------------+
+    </pre>
+    <figcaption>Fig. 3. ER diagram showing a one-to-many relationship from Student to Check-in.</figcaption>
+  </figure>
+</div>
+
+<!-- ====== VII. Data Flow Diagrams ====== -->
+<div class="section">
+  <h2>VII. Data Flow and Processes</h2>
+  <h3>A. DFD Level-0</h3>
+  <figure>
+    <pre class="ascii">
+Student  →  Check-in Module  →  Firestore  →  Admin  →  Daily Report
+    </pre>
+    <figcaption>Fig. 4. Level-0 DFD.</figcaption>
+  </figure>
+
+  <h3>B. DFD Level-1 (Check-in)</h3>
+  <figure>
+    <pre class="ascii">
+Student enters ID / scans QR
+        |
+        v
+Client validation → addDoc("checkins", { studentId, date, timestamp })
+        |
+        v
+Success toast → (optional) show last check-in time
+    </pre>
+    <figcaption>Fig. 5. Level-1 DFD for check-in workflow.</figcaption>
+  </figure>
+
+  <h3>C. DFD Level-1 (Admin Daily Report)</h3>
+  <figure>
+    <pre class="ascii">
+Admin selects date
+     |
+     v
+query("checkins", where("date" == selected))
+     |
+     v
+Aggregate by studentId → Render table → Export CSV/PDF (optional)
+    </pre>
+    <figcaption>Fig. 6. Level-1 DFD for daily report.</figcaption>
+  </figure>
+</div>
+
+<!-- ====== VIII. Implementation ====== -->
+<div class="section">
+  <h2>VIII. Implementation</h2>
+  <p><b>Stack:</b> HTML/CSS/JS (vanilla) + Firebase Web SDK. Pages: <i>index</i> (tips/landing), <i>checkin</i> (student flow), <i>dashboard</i> (admin).</p>
+  <p><b>Core operations:</b></p>
+  <ul>
+    <li><b>Register student</b> — <code>setDoc(doc(db,"students", studentId), { name, email, createdAt: serverTimestamp() })</code></li>
+    <li><b>Check-in</b> — <code>addDoc(collection(db,"checkins"), { studentId, date, timestamp: serverTimestamp() })</code></li>
+    <li><b>List students</b> — <code>getDocs(collection(db,"students"))</code></li>
+    <li><b>Daily report</b> — <code>query(collection(db,"checkins"), where("date","==",selectedDate))</code></li>
+  </ul>
+  <p><b>Optional API variant:</b> Wrap operations behind a single Express app exported as a Cloud Function under <code>/api</code> (for QR flows, stricter validation).</p>
+</div>
+
+<!-- ====== IX. Security and Governance ====== -->
+<div class="section">
+  <h2>IX. Security and Governance</h2>
+  <ul>
+    <li><b>Rules:</b> Use permissive rules for early prototypes only; enforce Firebase Authentication and role-based access (admins/instructors) for production.</li>
+    <li><b>PII minimization:</b> Store only necessary personal data; prefer student IDs to sensitive fields.</li>
+    <li><b>Indexes:</b> Start with simple filters; introduce composite indexes as query patterns grow.</li>
+  </ul>
+  <p><i>Example (production idea):</i> Allow writes only for authenticated users with an <code>admin</code> claim; restrict reads for non-admin contexts to non-sensitive aggregates.</p>
+</div>
+
+<!-- ====== X. Evaluation ====== -->
+<div class="section">
+  <h2>X. Evaluation</h2>
+  <table>
+    <thead>
+      <tr><th>Criterion</th><th>Outcome</th><th>Remarks</th></tr>
+    </thead>
+    <tbody>
+      <tr><td>Functionality</td><td>Student registration, check-ins, daily reports</td><td>Meets baseline classroom needs</td></tr>
+      <tr><td>Performance</td><td>Low-latency reads/writes at classroom scale</td><td>Pagination/indexes recommended for larger cohorts</td></tr>
+      <tr><td>Maintainability</td><td>Minimal code surface</td><td>Serverless stack reduces ops burden</td></tr>
+      <tr><td>Cost</td><td>Free-tier friendly</td><td>Pay-as-you-go beyond thresholds</td></tr>
+      <tr><td>Extensibility</td><td>High</td><td>Courses/sessions, exports, analytics, mobile</td></tr>
+    </tbody>
+  </table>
+</div>
+
+<!-- ====== XI. Results and Discussion ====== -->
+<div class="section">
+  <h2>XI. Results and Discussion</h2>
+  <p>CAS achieves its design goals: a compact, serverless system with immediate usefulness for labs/classes. Real-time behavior and managed storage simplify reporting and auditing. The absence of a custom backend shortens deployment and reduces failure modes. For production, adding Authentication and hardened rules is sufficient to elevate the baseline to an institutional pilot.</p>
+</div>
+
+<!-- ====== XII. Limitations and Future Work ====== -->
+<div class="section">
+  <h2>XII. Limitations and Future Work</h2>
+  <ul>
+    <li><b>Current limits:</b> No role management in the baseline; minimal analytics; single cohort view.</li>
+    <li><b>Planned:</b> Auth + roles; multi-course/session model; QR code check-ins; PDF/CSV exports; analytics dashboards; optional Functions layer for validation and SLA enforcement; mobile app (Flutter/React Native).</li>
+  </ul>
+</div>
+
+<!-- ====== XIII. Conclusion ====== -->
+<div class="section">
+  <h2>XIII. Conclusion</h2>
+  <p>We demonstrated that a robust attendance platform can be built without custom servers by leveraging Firebase Hosting and Cloud Firestore. CAS is simple to deploy, reliable in operation, and extensible for institutional needs. It is therefore a strong candidate for modernizing attendance in education with minimal cost and time-to-value.</p>
+</div>
+
+<!-- ====== Acknowledgment ====== -->
+<div class="section">
+  <h2>Acknowledgment</h2>
+  <p>The author thanks the Department of Information Technology, SGSITS Indore, for academic guidance and feedback during development and evaluation.</p>
+</div>
+
+<!-- ====== References ====== -->
+<div class="section">
+  <h2>References</h2>
+  <ol class="small">
+    <li>Google Firebase, “Firebase Documentation.”</li>
+    <li>Google Cloud, “Cloud Firestore documentation.”</li>
+    <li>AWS, “DynamoDB Developer Guide.”</li>
+    <li>M. Baldini, et al., “Serverless computing: Current trends and open problems,” <i>Research Advances</i>, 2017.</li>
+    <li>S. Hendrickson, et al., “Serverless computation with OpenLambda,” <i>USENIX HotCloud</i>, 2016.</li>
+    <li>E. Jonas, et al., “Cloud Programming Simplified: A Berkeley View on Serverless Computing,” UC Berkeley TR, 2019.</li>
+    <li>Firebase, “Security Rules for Cloud Firestore.”</li>
+    <li>Google Cloud, “Firestore pricing.”</li>
+  </ol>
+</div>
+
+</div> <!-- end .columns -->
+
+</body>
+</html>

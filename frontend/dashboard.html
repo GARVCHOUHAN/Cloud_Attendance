@@ -1,0 +1,135 @@
+<!-- <!doctype html><html><head><meta charset='utf-8'/><meta name='viewport' content='width=device-width, initial-scale=1'/><title>Cloud Attendance — Dashboard</title><style>body{font-family:Inter,system-ui,Arial;margin:24px}input,button{padding:8px;margin:4px}table{border-collapse:collapse;width:100%;margin-top:12px}th,td{border:1px solid #e5e7eb;padding:8px;text-align:left}.row{display:flex;gap:8px;flex-wrap:wrap}.card{border:1px solid #e5e7eb;border-radius:12px;padding:16px;margin:12px 0}</style></head><body><h1>Admin Dashboard</h1><div class='card'><h3>Config</h3><div class='row'><label>API Base: <input id='apiBase' size='60' placeholder='https://REGION-PROJECT.cloudfunctions.net/api'/></label><button onclick='saveBase()'>Save</button></div></div><div class='card'><h3>Register Student</h3><div class='row'><input id='sid' placeholder='Student ID (e.g., 23IT001)'/><input id='sname' placeholder='Name'/><input id='semail' placeholder='Email (optional)'/><button onclick='registerStudent()'>Register</button></div><div id='regOut'></div></div><div class='card'><h3>Students</h3><button onclick='loadStudents()'>Refresh</button><table><thead><tr><th>ID</th><th>Name</th><th>Email</th><th>Created At</th></tr></thead><tbody id='students'></tbody></table></div><div class='card'><h3>Daily Report</h3><div class='row'><input id='date' type='date'/><button onclick='loadReport()'>Load</button></div><pre id='report'></pre></div><script>const LS_KEY='attendance_api_base';const apiBaseEl=document.getElementById('apiBase');apiBaseEl.value=localStorage.getItem(LS_KEY)||'';function saveBase(){localStorage.setItem(LS_KEY,apiBaseEl.value);alert('Saved')}function base(){return(localStorage.getItem(LS_KEY)||'').replace(/\/$/,'')}async function registerStudent(){const studentId=document.getElementById('sid').value.trim();const name=document.getElementById('sname').value.trim();const email=document.getElementById('semail').value.trim();const r=await fetch(base()+'/registerStudent',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({studentId,name,email})});document.getElementById('regOut').textContent=await r.text();loadStudents()}async function loadStudents(){const r=await fetch(base()+'/students');const data=await r.json();const tbody=document.getElementById('students');tbody.innerHTML='';(data.data||[]).forEach(s=>{const tr=document.createElement('tr');tr.innerHTML='<td>'+s.id+'</td><td>'+(s.name||'')+'</td><td>'+(s.email||'')+'</td><td>'+(s.createdAt?(s.createdAt._seconds?new Date(s.createdAt._seconds*1000).toISOString():''):'')+'</td>';tbody.appendChild(tr)})}async function loadReport(){const d=document.getElementById('date').value;const r=await fetch(base()+'/report/daily?date='+d);document.getElementById('report').textContent=JSON.stringify(await r.json(),null,2)}</script></body></html> -->
+
+<!doctype html>
+<html>
+<head>
+  <meta charset='utf-8'/>
+  <meta name='viewport' content='width=device-width, initial-scale=1'/>
+  <title>Cloud Attendance — Dashboard</title>
+  <style>
+    body { font-family: Inter, system-ui, Arial; margin: 24px; }
+    input, button { padding: 8px; margin: 4px; }
+    table { border-collapse: collapse; width: 100%; margin-top: 12px; }
+    th, td { border: 1px solid #e5e7eb; padding: 8px; text-align: left; }
+    .row { display: flex; gap: 8px; flex-wrap: wrap; }
+    .card { border: 1px solid #e5e7eb; border-radius: 12px; padding: 16px; margin: 12px 0; }
+  </style>
+</head>
+
+<body>
+<h1>Admin Dashboard</h1>
+
+<!-- ✅ Register Student -->
+<div class='card'>
+  <h3>Register Student</h3>
+  <div class='row'>
+    <input id='sid' placeholder='Student ID (e.g., 23IT001)'/>
+    <input id='sname' placeholder='Name'/>
+    <input id='semail' placeholder='Email (optional)'/>
+    <button onclick='registerStudent()'>Register</button>
+  </div>
+</div>
+
+<!-- ✅ Show Students -->
+<div class='card'>
+  <h3>Students</h3>
+  <button onclick='loadStudents()'>Refresh</button>
+  <table>
+    <thead>
+      <tr><th>ID</th><th>Name</th><th>Email</th><th>Created At</th></tr>
+    </thead>
+    <tbody id='students'></tbody>
+  </table>
+</div>
+
+<!-- ✅ Daily Attendance -->
+<div class='card'>
+  <h3>Daily Report</h3>
+  <div class='row'>
+    <input id='date' type='date'/>
+    <button onclick='loadReport()'>Load</button>
+  </div>
+  <pre id='report'></pre>
+</div>
+
+<!-- ✅ FIREBASE CLIENT SDK ONLY (NO API / NO CLOUD FUNCTIONS) -->
+<script type="module">
+  import { initializeApp } from "https://www.gstatic.com/firebasejs/10.14.0/firebase-app.js";
+  import {
+    getFirestore, doc, setDoc, addDoc, getDoc, getDocs,
+    collection, query, where, orderBy, serverTimestamp
+  } from "https://www.gstatic.com/firebasejs/10.14.0/firebase-firestore.js";
+
+  // ✅ Replace with your Firebase project config
+  const firebaseConfig = {
+    apiKey: "YOUR_API_KEY",
+    authDomain: "cloud-attendance-3949d.firebaseapp.com",
+    projectId: "cloud-attendance-3949d",
+    storageBucket: "cloud-attendance-3949d.appspot.com",
+    messagingSenderId: "xxxxxxx",
+    appId: "1:xxxxxx:web:xxxxxx"
+  };
+
+  const app = initializeApp(firebaseConfig);
+  const db = getFirestore(app);
+
+  // ✅ Register student
+  window.registerStudent = async function() {
+    const id = document.getElementById('sid').value.trim();
+    const name = document.getElementById('sname').value.trim();
+    const email = document.getElementById('semail').value.trim();
+
+    if (!id || !name) return alert("ID & Name required");
+
+    await setDoc(doc(db, "students", id), {
+      name, email: email || null, createdAt: serverTimestamp()
+    });
+
+    alert("✅ Student Registered!");
+    loadStudents();
+  };
+
+  // ✅ Load students
+  window.loadStudents = async function() {
+    const qs = await getDocs(query(collection(db, "students"), orderBy("createdAt", "desc")));
+    const tbody = document.getElementById('students');
+
+    tbody.innerHTML = "";
+
+    qs.forEach(d => {
+      const s = d.data();
+      const created = s.createdAt?.toDate?.().toISOString() || "";
+      tbody.innerHTML += `
+        <tr>
+          <td>${d.id}</td>
+          <td>${s.name}</td>
+          <td>${s.email || ""}</td>
+          <td>${created}</td>
+        </tr>`;
+    });
+  };
+
+  // ✅ Daily Report
+  window.loadReport = async function() {
+    const d = document.getElementById('date').value;
+    if (!d) return alert("Pick a date");
+
+    const qs = await getDocs(query(collection(db, "checkins"), where("date", "==", d)));
+    const rows = [];
+    const byStudent = {};
+
+    qs.forEach(docSnap => {
+      const r = docSnap.data();
+      rows.push(r);
+      byStudent[r.studentId] = (byStudent[r.studentId] || 0) + 1;
+    });
+
+    document.getElementById("report").textContent =
+      JSON.stringify({ date: d, count: rows.length, rows, byStudent }, null, 2);
+  };
+
+  // Auto-load students on page open
+  window.onload = loadStudents;
+</script>
+</body>
+</html>

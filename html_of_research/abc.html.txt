@@ -1,0 +1,226 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="UTF-8">
+<title>Cloud-Enabled Attendance System (CAS) – Research Paper</title>
+<style>
+body { font-family: Arial, Helvetica, sans-serif; margin: 40px; line-height: 1.6; }
+h1, h2, h3 { text-align: center; }
+h2 { margin-top: 40px; }
+pre { background: #f4f4f4; padding: 12px; border-radius: 6px; overflow-x: auto; }
+table { width: 100%; border-collapse: collapse; margin: 20px 0; }
+table, th, td { border: 1px solid #333; }
+th, td { padding: 10px; text-align: left; }
+.caption { font-style: italic; text-align: center; margin-bottom: 10px; }
+</style>
+</head>
+<body>
+
+<h1>CLOUD-ENABLED ATTENDANCE SYSTEM (CAS)</h1>
+<h3>Research Paper – Final Academic Format</h3>
+<h3>Author: Garv Singh Chouhan (Enrollment No.: 0801IT221056)</h3>
+
+<h2>Abstract</h2>
+<p>
+This research paper presents a fully serverless, cloud-based attendance management solution called 
+<b>Cloud-Enabled Attendance System (CAS)</b>. The system leverages Firebase Hosting and Cloud Firestore to 
+provide real-time student check-ins, automated timestamping, and admin-side reporting. This paper 
+includes architecture diagrams, ER model, DFDs, implementation details, evaluations, and AWS-equivalent mapping. 
+The HTML is formatted to be directly exportable as a polished PDF.
+</p>
+
+<h2>1. Introduction</h2>
+<p>
+Attendance tracking is a critical administrative need in educational institutions. Traditional paper-based 
+methods are error-prone, difficult to audit, and lack real-time access. CAS is built using a modern 
+serverless cloud stack—Firebase Hosting and Cloud Firestore—to eliminate backend maintenance and 
+provide a lightweight, scalable attendance system.
+</p>
+
+<h2>2. Problem Definition</h2>
+<p>
+Manual attendance systems face several challenges:
+<ul>
+<li>Human errors during manual entry</li>
+<li>No centralized record storage</li>
+<li>Difficulty in generating reports</li>
+<li>Dependency on physical registers</li>
+<li>Lack of real-time tracking</li>
+</ul>
+CAS addresses these issues through a cloud-native architecture.
+</p>
+
+<h2>3. Objectives</h2>
+<ul>
+<li>To develop a fully serverless attendance system</li>
+<li>To implement real-time check-in and reporting</li>
+<li>To use Firestore for scalable, secure storage</li>
+<li>To ensure low operational cost and easy deployment</li>
+<li>To design a future-extensible data model</li>
+</ul>
+
+<h2>4. System Architecture</h2>
+
+<div class="caption">Figure 1. Firebase Architecture</div>
+<pre>
++---------------------------+
+|     Student / Admin       |
++-------------+-------------+
+              |
+              v (HTTPS)
++---------------------------+
+|      Firebase Hosting     |
++---------------------------+
+              |
+              v
++---------------------------+
+|   Firebase Web SDK (JS)   |
++---------------------------+
+              |
+              v
++---------------------------+
+|     Cloud Firestore       |
+|  (students, checkins)     |
++---------------------------+
+</pre>
+
+<h2>5. AWS-Equivalent Architecture</h2>
+<div class="caption">Figure 2. AWS Equivalent Architecture</div>
+<pre>
+Firebase Hosting        → Amazon S3 + CloudFront  
+Cloud Firestore         → Amazon DynamoDB  
+Firebase Auth (Optional)→ Amazon Cognito  
+Cloud Functions         → AWS Lambda + API Gateway  
+</pre>
+
+<h2>6. ER Model</h2>
+
+<div class="caption">Figure 3. ER Diagram (ASCII)</div>
+<pre>
++-----------------------+        1        M         +---------------------------+
+|       STUDENT         |-------------------------->|         CHECKIN           |
++-----------------------+                            +---------------------------+
+| studentId (PK)        |                            | checkinId (PK)            |
+| name                  |                            | studentId (FK)            |
+| email                 |                            | date (YYYY-MM-DD)         |
+| createdAt             |                            | timestamp (serverStamp)   |
++-----------------------+                            +---------------------------+
+</pre>
+
+<h2>7. Data Flow Diagrams</h2>
+
+<h3>DFD Level 0</h3>
+<pre>
+Student → Check-in Module → Firestore → Admin → Reports
+</pre>
+
+<h3>DFD Level 1 – Check-In Workflow</h3>
+<pre>
+Student enters ID
+        |
+        v
+Client-side validation
+        |
+        v
+addDoc("checkins", {studentId, date, timestamp})
+        |
+        v
+Success Confirmed to Student
+</pre>
+
+<h3>DFD Level 1 – Admin Report</h3>
+<pre>
+Admin selects date
+        |
+        v
+query(checkins WHERE date = selected)
+        |
+        v
+Aggregate by studentId
+        |
+        v
+Display report table
+</pre>
+
+<h2>8. Implementation Details</h2>
+<p>
+CAS is implemented as a static website connected to Firestore using Firebase Web SDK.  
+All operations are performed client-side, enabling zero backend maintenance.
+</p>
+
+<h3>Core Firestore Snippets</h3>
+<pre>
+// Register a student
+setDoc(doc(db, "students", studentId), {
+  name,
+  email,
+  createdAt: serverTimestamp()
+});
+
+// Check-in
+addDoc(collection(db, "checkins"), {
+  studentId,
+  date,
+  timestamp: serverTimestamp()
+});
+
+// Daily Report
+const q = query(collection(db, "checkins"), where("date", "==", selectedDate));
+</pre>
+
+<h2>9. Security Considerations</h2>
+<p>
+In production, proper security rules and authentication are mandatory.  
+The following is a sample rule for admin-protected access:
+</p>
+
+<pre>
+allow read, write: if request.auth != null 
+                   && request.auth.token.admin == true;
+</pre>
+
+<h2>10. Evaluation</h2>
+
+<h3>Table 1. Functional Evaluation</h3>
+<table>
+<tr><th>Feature</th><th>Status</th><th>Notes</th></tr>
+<tr><td>Student Registration</td><td>✅ Implemented</td><td>Stored in Firestore</td></tr>
+<tr><td>Check-in System</td><td>✅ Implemented</td><td>Timestamped server-side</td></tr>
+<tr><td>Daily Report</td><td>✅ Implemented</td><td>Efficient filtering</td></tr>
+<tr><td>QR Code Check-in</td><td>⏳ Future</td><td>Supports endpoint extension</td></tr>
+</table>
+
+<h2>11. AWS Comparative Analysis</h2>
+<table>
+<tr><th>Firebase Component</th><th>AWS Equivalent</th><th>Purpose</th></tr>
+<tr><td>Hosting</td><td>S3 + CloudFront</td><td>Static Web Hosting</td></tr>
+<tr><td>Firestore</td><td>DynamoDB</td><td>NoSQL Storage</td></tr>
+<tr><td>Functions</td><td>Lambda</td><td>Serverless Compute</td></tr>
+<tr><td>Auth</td><td>Cognito</td><td>User Authentication</td></tr>
+</table>
+
+<h2>12. Future Scope</h2>
+<ul>
+<li>QR-based check-in system</li>
+<li>Mobile application for students</li>
+<li>Role-based access system (Admin/Teacher/Staff)</li>
+<li>Class-wise attendance analytics dashboard</li>
+<li>Automated SMS/Email alerts</li>
+</ul>
+
+<h2>13. Conclusion</h2>
+<p>
+The Cloud-Enabled Attendance System (CAS) demonstrates that modern serverless technologies can 
+completely replace outdated manual attendance processes. CAS is scalable, reliable, and 
+easy to extend, making it suitable for educational institutions of all sizes.
+</p>
+
+<h2>References</h2>
+<ol>
+<li>Firebase Documentation — https://firebase.google.com</li>
+<li>Cloud Firestore Architecture Guides</li>
+<li>Serverless Application Development Research</li>
+</ol>
+
+</body>
+</html>

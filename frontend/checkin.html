@@ -1,0 +1,94 @@
+<!-- <!doctype html><html><head><meta charset='utf-8'/><meta name='viewport' content='width=device-width, initial-scale=1'/><title>Cloud Attendance — Check-in</title><style>body{font-family:Inter,system-ui,Arial;margin:24px}input,button{padding:8px;margin:4px}.card{border:1px solid #e5e7eb;border-radius:12px;padding:16px;margin:12px 0}.row{display:flex;gap:8px;flex-wrap:wrap}</style></head><body><h1>Student Check-in</h1><div class='card'><h3>API Base</h3><div class='row'><input id='apiBase' size='60' placeholder='https://REGION-PROJECT.cloudfunctions.net/api'/><button onclick='saveBase()'>Save</button></div></div><div class='card'><h3>Scan/Enter ID</h3><div class='row'><input id='sid' placeholder='Student ID (from QR)'/><button onclick='checkin()'>Check-in</button></div><pre id='out'></pre></div><script>const LS_KEY='attendance_api_base';const apiBaseEl=document.getElementById('apiBase');apiBaseEl.value=localStorage.getItem(LS_KEY)||'';function saveBase(){localStorage.setItem(LS_KEY,apiBaseEl.value);alert('Saved')}function base(){return(localStorage.getItem(LS_KEY)||'').replace(/\/$/,'')}async function checkin(){const studentId=document.getElementById('sid').value.trim();const r=await fetch(base()+'/checkin',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({studentId})});document.getElementById('out').textContent=await r.text()}</script></body></html> -->
+
+
+
+<!doctype html>
+<html>
+<head>
+  <meta charset="utf-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1"/>
+  <title>Cloud Attendance — Check-In</title>
+
+  <style>
+    body { font-family: Inter, system-ui, Arial; margin: 24px; }
+    input, button { padding: 10px; margin: 6px; font-size: 16px; }
+    .card {
+      border: 1px solid #e5e7eb;
+      border-radius: 12px;
+      padding: 20px;
+      max-width: 480px;
+      margin: 40px auto;
+      text-align: center;
+      box-shadow: 0 2px 10px rgba(0,0,0,0.05);
+    }
+    h2 { margin-bottom: 10px; }
+  </style>
+</head>
+
+<body>
+
+<div class="card">
+  <h2>Student Check-In</h2>
+
+  <input id="sid" placeholder="Enter Student ID (e.g., 23IT001)" style="width:90%"/><br>
+  <button onclick="checkin()">Submit Check-In</button>
+
+  <p id="out" style="margin-top:16px; color:#2563eb; font-weight:500;"></p>
+</div>
+
+
+<script type="module">
+  import { initializeApp } from 
+    "https://www.gstatic.com/firebasejs/10.14.0/firebase-app.js";
+
+  import { 
+    getFirestore, doc, getDoc, addDoc, collection, serverTimestamp 
+  } from 
+    "https://www.gstatic.com/firebasejs/10.14.0/firebase-firestore.js";
+
+  const firebaseConfig = {
+    apiKey: "YOUR_API_KEY",
+    authDomain: "cloud-attendance-3949d.firebaseapp.com",
+    projectId: "cloud-attendance-3949d",
+    storageBucket: "cloud-attendance-3949d.appspot.com",
+    messagingSenderId: "xxxxxxx",
+    appId: "1:xxxxxx:web:xxxxxx"
+  };
+
+  const app = initializeApp(firebaseConfig);
+  const db = getFirestore(app);
+
+  // ✅ CHECK-IN FUNCTION (NO BACKEND)
+  window.checkin = async function () {
+    const id = document.getElementById("sid").value.trim();
+    const out = document.getElementById("out");
+
+    if (!id) { out.textContent = "Enter a valid student ID."; return; }
+
+    // ✅ Confirm student exists
+    const sdoc = await getDoc(doc(db, "students", id));
+    if (!sdoc.exists()) {
+      out.style.color = "red";
+      out.textContent = "❌ Student not found.";
+      return;
+    }
+
+    // ✅ Format today's date
+    const now = new Date();
+    const pad = n => n < 10 ? "0" + n : "" + n;
+    const dateStr = `${now.getFullYear()}-${pad(now.getMonth()+1)}-${pad(now.getDate())}`;
+
+    // ✅ Record check-in
+    await addDoc(collection(db, "checkins"), {
+      studentId: id,
+      date: dateStr,
+      ts: serverTimestamp()
+    });
+
+    out.style.color = "green";
+    out.textContent = "✅ Check-In Successful for " + dateStr;
+  };
+</script>
+
+</body>
+</html>

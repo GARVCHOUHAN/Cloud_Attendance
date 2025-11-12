@@ -1,0 +1,246 @@
+﻿<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>Cloud-enabled Attendance System (CAS) — Research Paper</title>
+<style>
+  /* Page + typography */
+  @page { size: A4; margin: 22mm 18mm; }
+  body { font-family: "Times New Roman", serif; font-size: 12pt; line-height: 1.45; color: #111; }
+  h1, h2, h3 { font-weight: 700; margin: 14pt 0 8pt; }
+  h1 { font-size: 20pt; text-align: center; text-transform: uppercase; letter-spacing: .5px; }
+  h2 { font-size: 14pt; }
+  h3 { font-size: 12.5pt; }
+  .center { text-align: center; }
+  .mt-2 { margin-top: 12pt; }
+  .mt-3 { margin-top: 18pt; }
+  .mb-2 { margin-bottom: 12pt; }
+  .small { font-size: 11pt; }
+  .just { text-align: justify; }
+  .pagebreak { page-break-after: always; }
+  .hr { border: 0; border-top: 1px solid #666; margin: 12pt 0; }
+  ul { margin: 6pt 0 6pt 16pt; }
+  ol { margin: 6pt 0 6pt 16pt; }
+  code { font-family: "Courier New", monospace; font-size: 11pt; background: #f6f6f6; padding: 0 2px; }
+  a { color: #000; text-decoration: none; }
+</style>
+</head>
+<body>
+
+<!-- Title Page -->
+<h1>CLOUD-ENABLED ATTENDANCE SYSTEM (CAS)</h1>
+<p class="center small">
+  <b>Project / Research Paper</b><br>
+  Submitted by:<br>
+  <b>Garv Singh Chouhan — Enrollment No.: 0801IT221056</b><br>
+  Department of Information Technology, SGSITS Indore<br>
+  Academic Year: 2025
+</p>
+<div class="pagebreak"></div>
+
+<!-- Certificate -->
+<h2>CERTIFICATE</h2>
+<p class="just">
+This is to certify that the project report titled <b>“Cloud-enabled Attendance System (CAS)”</b>,
+submitted by <b>Garv Singh Chouhan (Enrollment No.: 0801IT221056)</b> to the Department of
+Information Technology, SGSITS Indore, is a bona fide record of original work carried out
+under my supervision.
+</p>
+<p class="mt-3">
+Supervisor:<br>
+_________________________<br>
+(Project Guide)
+</p>
+<div class="pagebreak"></div>
+
+<!-- Acknowledgement -->
+<h2>ACKNOWLEDGEMENT</h2>
+<p class="just">
+I express my sincere gratitude to the Department of Information Technology, SGSITS Indore,
+for providing me the opportunity to work on this project. I extend my heartfelt thanks to my
+project guide for continuous guidance and motivation throughout the development of this work.
+I am also thankful to my faculty members, friends, and well-wishers for their support.
+</p>
+<div class="pagebreak"></div>
+
+<!-- Abstract -->
+<h2>ABSTRACT</h2>
+<p class="just">
+This paper presents the development of a lightweight <b>Cloud-enabled Attendance System (CAS)</b> using
+Google Firebase. The system supports student check-ins, administrator-led registration, daily reporting,
+and real-time data storage using Firestore. Designed with a serverless architecture, CAS achieves
+scalability, simplicity, and zero-maintenance deployment. A functional prototype has been deployed at:
+<a href="https://cloud-attendance-3949d.web.app">https://cloud-attendance-3949d.web.app</a>.
+This report details the design objectives, architecture, methodology, implementation, evaluation, and
+future scope of CAS for academic use.
+</p>
+<div class="pagebreak"></div>
+
+<!-- Table of Contents (static) -->
+<h2>TABLE OF CONTENTS</h2>
+<ol>
+  <li>Introduction</li>
+  <li>Problem Definition</li>
+  <li>Objectives of the System</li>
+  <li>System Architecture</li>
+  <li>Technologies Used</li>
+  <li>Methodology</li>
+  <li>Data Flow &amp; Database Design</li>
+  <li>Implementation</li>
+  <li>System Screenshots (Placeholders)</li>
+  <li>Security Considerations</li>
+  <li>Results &amp; Evaluation</li>
+  <li>Future Scope</li>
+  <li>Conclusion</li>
+  <li>References</li>
+</ol>
+<div class="pagebreak"></div>
+
+<!-- 1. Introduction -->
+<h2>1. INTRODUCTION</h2>
+<p class="just">
+Attendance management is a foundational administrative task in every academic institution.
+Traditional approaches—paper registers or locally hosted applications—are limited in accessibility,
+error-prone, and costly to maintain. Leveraging managed cloud services reduces operational overhead
+and improves consistency. The <b>Cloud-enabled Attendance System (CAS)</b> demonstrates how a
+serverless, client-only web application using Firebase Hosting and Firestore can simplify attendance
+workflows with real-time data access and minimal infrastructure.
+</p>
+
+<!-- 2. Problem Definition -->
+<h2>2. PROBLEM DEFINITION</h2>
+<p class="just">
+Manual attendance systems are inefficient, lack centralization, and are susceptible to data loss and
+manipulation. Heavyweight enterprise solutions require dedicated servers, maintenance, and
+institutional IT support. There is a need for a <b>lightweight, scalable, and cloud-hosted system</b>
+that enables administrators to register students, track check-ins, and generate daily reports with
+low cost and high reliability.
+</p>
+
+<!-- 3. Objectives -->
+<h2>3. OBJECTIVES OF THE SYSTEM</h2>
+<ul>
+  <li>Develop a <b>serverless</b> attendance system using Firebase.</li>
+  <li>Provide <b>real-time student check-in</b> and admin reporting.</li>
+  <li>Use <b>Firestore</b> for scalable, low-latency data storage.</li>
+  <li>Ensure <b>rapid deployment</b> with minimum maintenance.</li>
+  <li>Keep the architecture <b>cost-effective</b> and easy to extend.</li>
+</ul>
+
+<!-- 4. System Architecture -->
+<h2>4. SYSTEM ARCHITECTURE</h2>
+<p class="just">
+CAS adopts a purely serverless model. The frontend is served via <b>Firebase Hosting</b> and communicates
+directly with <b>Cloud Firestore</b> using the Firebase Web SDK. Data is organized into two collections—
+<b>students</b> and <b>checkins</b>—enabling efficient registration and attendance logging. The absence
+of a traditional backend eliminates server management, improves scalability, and reduces costs.
+</p>
+<ul>
+  <li><b>Frontend:</b> HTML, CSS, JavaScript (vanilla)</li>
+  <li><b>Hosting:</b> Firebase Hosting (global CDN)</li>
+  <li><b>Database:</b> Firestore (NoSQL, real-time)</li>
+  <li><b>Client SDK:</b> Firebase Web SDK</li>
+</ul>
+
+<!-- 5. Technologies Used -->
+<h2>5. TECHNOLOGIES USED</h2>
+<ul>
+  <li>Firebase Hosting</li>
+  <li>Cloud Firestore</li>
+  <li>HTML, CSS, JavaScript</li>
+  <li>Firestore Security Rules</li>
+</ul>
+
+<!-- 6. Methodology -->
+<h2>6. METHODOLOGY</h2>
+<p class="just">
+The development followed a modular approach: requirements analysis, UI/UX design, Firestore data modeling,
+client-side integration, testing, and deployment. The interface emphasizes clarity and minimalism to reduce
+training overhead for faculty.
+</p>
+<ol>
+  <li>Requirement Analysis</li>
+  <li>Firebase Project Setup (Hosting &amp; Firestore)</li>
+  <li>Dashboard &amp; Check-in UI Implementation</li>
+  <li>Firestore CRUD Integration</li>
+  <li>Deployment &amp; Testing</li>
+</ol>
+
+<!-- 7. Data Flow & Database Design -->
+<h2>7. DATA FLOW &amp; DATABASE DESIGN</h2>
+<p class="just">
+CAS uses two primary Firestore collections:
+</p>
+<ul>
+  <li><b>students</b> (document id = studentId): <i>name</i>, <i>email</i>, <i>createdAt</i></li>
+  <li><b>checkins</b> (auto-id docs): <i>studentId</i>, <i>date</i> (YYYY-MM-DD), <i>timestamp</i></li>
+</ul>
+<p class="just">
+Data Flow: Student submits check-in → Firestore stores record → Admin Dashboard queries records by date →
+Daily attendance report is displayed.
+</p>
+
+<!-- 8. Implementation -->
+<h2>8. IMPLEMENTATION</h2>
+<p class="just">
+The system is implemented using the Firebase Web SDK (v10.14.0). The Student Check-in interface writes to the
+<code>checkins</code> collection using <code>addDoc()</code> with <code>serverTimestamp()</code>. The Admin Dashboard
+supports student registration via <code>setDoc()</code> in the <code>students</code> collection and listing students
+via <code>getDocs()</code> or ordered queries. Daily reports use <code>query()</code> and <code>where()</code> to filter by date.
+</p>
+
+<!-- 9. System Screenshots (Placeholders) -->
+<h2>9. SYSTEM SCREENSHOTS (PLACEHOLDERS)</h2>
+<p class="just">
+Insert the following when submitting the final report: Home Page, Student Check-in Page, Admin Dashboard, and
+Firestore Console (students &amp; checkins collections).
+</p>
+
+<!-- 10. Security Considerations -->
+<h2>10. SECURITY CONSIDERATIONS</h2>
+<p class="just">
+Since client-side keys are public, <b>Firestore Security Rules</b> are critical. For production, enable Firebase
+Authentication and restrict write operations to admin users only. Optionally, add Cloud Functions for validation
+and derived metrics. Minimize PII and comply with applicable privacy regulations.
+</p>
+
+<!-- 11. Results & Evaluation -->
+<h2>11. RESULTS &amp; EVALUATION</h2>
+<ul>
+  <li><b>Functionality:</b> Registration, check-ins, reports verified.</li>
+  <li><b>Performance:</b> Low-latency reads/writes; suitable for small/medium cohorts.</li>
+  <li><b>Usability:</b> Minimal training required for instructors/admins.</li>
+  <li><b>Cost:</b> Free-tier friendly for pilot use; usage-based at scale.</li>
+</ul>
+
+<!-- 12. Future Scope -->
+<h2>12. FUTURE SCOPE</h2>
+<ul>
+  <li>QR-code scanning for check-ins</li>
+  <li>Role-based admin/instructor access</li>
+  <li>Multi-course &amp; session support</li>
+  <li>Analytics dashboard &amp; exports (CSV/PDF)</li>
+  <li>Mobile app and LMS integration</li>
+</ul>
+
+<!-- 13. Conclusion -->
+<h2>13. CONCLUSION</h2>
+<p class="just">
+The Cloud-enabled Attendance System (CAS) validates that a robust attendance platform can be built without managing
+servers by leveraging Firebase’s serverless stack. CAS is simple, scalable, and well-suited for academic pilots and
+can be extended for institute-wide deployment.
+</p>
+
+<!-- References -->
+<h2>REFERENCES</h2>
+<ol>
+  <li>Firebase Documentation – <a href="https://firebase.google.com/docs">https://firebase.google.com/docs</a></li>
+  <li>Cloud Firestore – <a href="https://cloud.google.com/firestore">https://cloud.google.com/firestore</a></li>
+  <li>Project Deployment – <a href="https://cloud-attendance-3949d.web.app">https://cloud-attendance-3949d.web.app</a></li>
+</ol>
+
+<hr class="hr">
+<p class="small">© 2025 — SGSITS Indore — Garv Singh Chouhan (0801IT221056)</p>
+
+</body>
+</html>
